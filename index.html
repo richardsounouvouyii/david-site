@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elementia - Vantablack Edition</title>
+    <style>
+        :root {
+            --vantablack: #010101;
+            --deep-gray: #0a0a0a;
+            --border: #1a1a1a;
+            --text: #ffffff;
+            --text-dim: #666666;
+
+            /* Neon Accents */
+            --alkali: #8b5cf6;
+            --alkaline: #3b82f6;
+            --transition: #10b981;
+            --post-transition: #06b6d4;
+            --metalloid: #f59e0b;
+            --nonmetal: #eab308;
+            --halogen: #ec4899;
+            --noble: #64748b;
+            --lanthanide: #d97706;
+            --actinide: #f43f5e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--vantablack);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(to bottom, #050505, var(--vantablack));
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        input {
+            background: #000;
+            border: 1px solid #222;
+            padding: 10px 20px;
+            border-radius: 4px;
+            color: white;
+            width: 300px;
+            outline: none;
+        }
+
+        button {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .table-container {
+            padding: 40px;
+            overflow-x: auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(18, 60px);
+            grid-template-rows: repeat(10, 70px);
+            gap: 6px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .element {
+            background: var(--deep-gray);
+            border: 1px solid var(--border);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+
+        .element:hover {
+            transform: scale(1.15);
+            z-index: 10;
+            border-color: #fff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .num {
+            position: absolute;
+            top: 4px;
+            left: 6px;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+        }
+
+        .sym {
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .name {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        /* Modal Overlay */
+        #modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--vantablack);
+            display: none;
+            z-index: 1000;
+            padding: 40px;
+        }
+
+        .modal-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            height: 100%;
+            align-items: center;
+        }
+
+        .close {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--text-dim);
+        }
+
+        .info h1 {
+            font-size: 4rem;
+            margin-bottom: 10px;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .data-cell {
+            border-bottom: 1px solid var(--border);
+            padding: 10px 0;
+        }
+
+        .label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .value {
+            font-size: 1.2rem;
+            margin-top: 5px;
+        }
+
+        .viz {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .atom-svg {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .orbit {
+            fill: none;
+            stroke: #222;
+            stroke-width: 1;
+        }
+
+        .electron {
+            fill: #fff;
+            filter: drop-shadow(0 0 2px #fff);
+        }
+
+        .lewis-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            #modal,
+            header,
+            .controls {
+                display: none !important;
+            }
+
+            .grid {
+                gap: 2px;
+            }
+
+            .element {
+                border: 0.5pt solid black;
+                background: white;
+            }
+
+            .element * {
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>ELEMENTIA <span style="color:var(--text-dim)">|</span> PERIODIC TABLE</h1>
+        <div class="controls">
+            <input type="text" id="search" placeholder="Recherche (Symbole, Nom, Z)...">
+            <button onclick="window.print()">Exporter PDF</button>
+        </div>
+    </header>
+
+    <div class="table-container">
+        <div class="grid" id="main-grid"></div>
+    </div>
+
+    <div id="modal">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <div class="modal-grid">
+            <div class="viz">
+                <div id="atom-box"></div>
+                <div class="lewis-container">
+                    <div class="label">Schéma de Lewis</div>
+                    <div id="lewis-box"></div>
+                </div>
+            </div>
+            <div class="info" id="info-box"></div>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            [1, "H", "Hydrogène", 1.008, "nonmetal", 1, 1], [2, "He", "Hélium", 4.0026, "noble", 18, 1],
+            [3, "Li", "Lithium", 6.94, "alkali", 1, 2], [4, "Be", "Béryllium", 9.0122, "alkaline", 2, 2], [5, "B", "Bore", 10.81, "metalloid", 13, 2], [6, "C", "Carbone", 12.011, "nonmetal", 14, 2], [7, "N", "Azote", 14.007, "nonmetal", 15, 2], [8, "O", "Oxygène", 15.999, "nonmetal", 16, 2], [9, "F", "Fluor", 18.998, "halogen", 17, 2], [10, "Ne", "Néon", 20.180, "noble", 18, 2],
+            [11, "Na", "Sodium", 22.990, "alkali", 1, 3], [12, "Mg", "Magnésium", 24.305, "alkaline", 2, 3], [13, "Al", "Aluminium", 26.982, "post-transition", 13, 3], [14, "Si", "Silicium", 28.085, "metalloid", 14, 3], [15, "P", "Phosphore", 30.974, "nonmetal", 15, 3], [16, "S", "Soufre", 32.06, "nonmetal", 16, 3], [17, "Cl", "Chlore", 35.45, "halogen", 17, 3], [18, "Ar", "Argon", 39.948, "noble", 18, 3],
+            [19, "K", "Potassium", 39.098, "alkali", 1, 4], [20, "Ca", "Calcium", 40.078, "alkaline", 2, 4], [21, "Sc", "Scandium", 44.956, "transition", 3, 4], [22, "Ti", "Titane", 47.867, "transition", 4, 4], [23, "V", "Vanadium", 50.942, "transition", 5, 4], [24, "Cr", "Chrome", 51.996, "transition", 6, 4], [25, "Mn", "Manganèse", 54.938, "transition", 7, 4], [26, "Fe", "Fer", 55.845, "transition", 8, 4], [27, "Co", "Cobalt", 58.933, "transition", 9, 4], [28, "Ni", "Nickel", 58.693, "transition", 10, 4], [29, "Cu", "Cuivre", 63.546, "transition", 11, 4], [30, "Zn", "Zinc", 65.38, "transition", 12, 4], [31, "Ga", "Gallium", 69.723, "post-transition", 13, 4], [32, "Ge", "Germanium", 72.63, "metalloid", 14, 4], [33, "As", "Arsenic", 74.922, "metalloid", 15, 4], [34, "Se", "Sélénium", 78.971, "nonmetal", 16, 4], [35, "Br", "Brome", 79.904, "halogen", 17, 4], [36, "Kr", "Krypton", 83.798, "noble", 18, 4],
+            [37, "Rb", "Rubidium", 85.468, "alkali", 1, 5], [38, "Sr", "Strontium", 87.62, "alkaline", 2, 5], [39, "Y", "Yttrium", 88.906, "transition", 3, 5], [40, "Zr", "Zirconium", 91.224, "transition", 4, 5], [41, "Nb", "Niobium", 92.906, "transition", 5, 5], [42, "Mo", "Molybdène", 95.95, "transition", 6, 5], [43, "Tc", "Technétium", 98, "transition", 7, 5], [44, "Ru", "Ruthénium", 101.07, "transition", 8, 5], [45, "Rh", "Rhodium", 102.91, "transition", 9, 5], [46, "Pd", "Palladium", 106.42, "transition", 10, 5], [47, "Ag", "Argent", 107.87, "transition", 11, 5], [48, "Cd", "Cadmium", 112.41, "transition", 12, 5], [49, "In", "Indium", 114.82, "post-transition", 13, 5], [50, "Sn", "Étain", 118.71, "post-transition", 14, 5], [51, "Sb", "Antimoine", 121.76, "metalloid", 15, 5], [52, "Te", "Tellure", 127.6, "metalloid", 16, 5], [53, "I", "Iode", 126.9, "halogen", 17, 5], [54, "Xe", "Xénon", 131.29, "noble", 18, 5],
+            [55, "Cs", "Césium", 132.91, "alkali", 1, 6], [56, "Ba", "Baryum", 137.33, "alkaline", 2, 6], [57, "La", "Lanthane", 138.9, "lanthanide", 4, 9], [58, "Ce", "Cérium", 140.1, "lanthanide", 5, 9], [59, "Pr", "Praséodyme", 140.9, "lanthanide", 6, 9], [60, "Nd", "Néodyme", 144.2, "lanthanide", 7, 9], [61, "Pm", "Prométhium", 145, "lanthanide", 8, 9], [62, "Sm", "Samarium", 150.3, "lanthanide", 9, 9], [63, "Eu", "Europium", 151.9, "lanthanide", 10, 9], [64, "Gd", "Gadolinium", 157.2, "lanthanide", 11, 9], [65, "Tb", "Terbium", 158.9, "lanthanide", 12, 9], [66, "Dy", "Dysprosium", 162.5, "lanthanide", 13, 9], [67, "Ho", "Holmium", 164.9, "lanthanide", 14, 9], [68, "Er", "Erbium", 167.2, "lanthanide", 15, 9], [69, "Tm", "Thulium", 168.9, "lanthanide", 16, 9], [70, "Yb", "Ytterbium", 173, "lanthanide", 17, 9], [71, "Lu", "Lutécium", 174.9, "lanthanide", 18, 9], [72, "Hf", "Hafnium", 178.4, "transition", 4, 6], [73, "Ta", "Tantale", 180.9, "transition", 5, 6], [74, "W", "Tungstène", 183.8, "transition", 6, 6], [75, "Re", "Rhénium", 186.2, "transition", 7, 6], [76, "Os", "Osmium", 190.2, "transition", 8, 6], [77, "Ir", "Iridium", 192.2, "transition", 9, 6], [78, "Pt", "Platine", 195, "transition", 10, 6], [79, "Au", "Or", 196.9, "transition", 11, 6], [80, "Hg", "Mercure", 200.5, "transition", 12, 6], [81, "Tl", "Thallium", 204.3, "post-transition", 13, 6], [82, "Pb", "Plomb", 207.2, "post-transition", 14, 6], [83, "Bi", "Bismuth", 208.9, "post-transition", 15, 6], [84, "Po", "Polonium", 209, "post-transition", 16, 6], [85, "At", "Astate", 210, "halogen", 17, 6], [86, "Rn", "Radon", 222, "noble", 18, 6],
+            [87, "Fr", "Francium", 223, "alkali", 1, 7], [88, "Ra", "Radium", 226, "alkaline", 2, 7], [89, "Ac", "Actinium", 227, "actinide", 4, 10], [90, "Th", "Thorium", 232, "actinide", 5, 10], [91, "Pa", "Protactinium", 231, "actinide", 6, 10], [92, "U", "Uranium", 238, "actinide", 7, 10], [93, "Np", "Neptunium", 237, "actinide", 8, 10], [94, "Pu", "Plutonium", 244, "actinide", 9, 10], [95, "Am", "Américium", 243, "actinide", 10, 10], [96, "Cm", "Curium", 247, "actinide", 11, 10], [97, "Bk", "Berkélium", 247, "actinide", 12, 10], [98, "Cf", "Californium", 251, "actinide", 13, 10], [99, "Es", "Einsteinium", 252, "actinide", 14, 10], [100, "Fm", "Fermium", 257, "actinide", 15, 10], [101, "Md", "Mendélévium", 258, "actinide", 16, 10], [102, "No", "Nobélium", 259, "actinide", 17, 10], [103, "Lr", "Lawrencium", 262, "actinide", 18, 10], [104, "Rf", "Rutherfordium", 267, "transition", 4, 7], [105, "Db", "Dubnium", 270, "transition", 5, 7], [106, "Sg", "Seaborgium", 271, "transition", 6, 7], [107, "Bh", "Bohrium", 270, "transition", 7, 7], [108, "Hs", "Hassium", 277, "transition", 8, 7], [109, "Mt", "Meitnerium", 278, "transition", 9, 7], [110, "Ds", "Darmstadtium", 281, "transition", 10, 7], [111, "Rg", "Roentgenium", 282, "transition", 11, 7], [112, "Cn", "Copernicium", 285, "transition", 12, 7], [113, "Nh", "Nihonium", 286, "post-transition", 13, 7], [114, "Fl", "Flérovium", 289, "post-transition", 14, 7], [115, "Mc", "Moscovium", 290, "post-transition", 15, 7], [116, "Lv", "Livermorium", 293, "post-transition", 16, 7], [117, "Ts", "Tennessine", 294, "halogen", 17, 7], [118, "Og", "Oganesson", 294, "noble", 18, 7]
+        ];
+
+        /**
+         * Calcule la répartition EXACTE par couche selon la règle de Klechkowski
+         * Ordre : 1s, 2s, 2p, 3s, 3p, 4s, 3d, 4p, 5s, 4d, 5p, 6s, 4f, 5d, 6p, 7s, 5f, 6d, 7p
+         */
+        function getElectronData(Z) {
+            const sequence = [
+                { n: 1, s: 's', c: 2 }, { n: 2, s: 's', c: 2 }, { n: 2, s: 'p', c: 6 },
+                { n: 3, s: 's', c: 2 }, { n: 3, s: 'p', c: 6 }, { n: 4, s: 's', c: 2 },
+                { n: 3, s: 'd', c: 10 }, { n: 4, s: 'p', c: 6 }, { n: 5, s: 's', c: 2 },
+                { n: 4, s: 'd', c: 10 }, { n: 5, s: 'p', c: 6 }, { n: 6, s: 's', c: 2 },
+                { n: 4, s: 'f', c: 14 }, { n: 5, s: 'd', c: 10 }, { n: 6, s: 'p', c: 6 },
+                { n: 7, s: 's', c: 2 }, { n: 5, s: 'f', c: 14 }, { n: 6, s: 'd', c: 10 }, { n: 7, s: 'p', c: 6 }
+            ];
+
+            let rem = Z;
+            let shells = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+            let configStr = "";
+            let valence = 0;
+
+            for (let orbital of sequence) {
+                if (rem <= 0) break;
+                let fill = Math.min(rem, orbital.c);
+                shells[orbital.n] += fill;
+                configStr += `${orbital.n}${orbital.s}<sup>${fill}</sup> `;
+
+                // Calcul simplifié de la valence pour Lewis 
+                // Pour les éléments principaux (s et p)
+                if (orbital.s === 's' || orbital.s === 'p') {
+                    valence = shells[orbital.n];
+                }
+                rem -= fill;
+            }
+
+            // Cas particuliers des gaz rares (He = 2, autres = 8)
+            if (Z === 2) valence = 2;
+            else if ([10, 18, 36, 54, 86, 118].includes(Z)) valence = 8;
+
+            return {
+                config: configStr.trim(),
+                shells: Object.values(shells).filter(v => v > 0),
+                valence: valence
+            };
+        }
+
+        function init() {
+            const grid = document.getElementById('main-grid');
+            data.forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'element';
+                el.style.gridColumn = d[5];
+                el.style.gridRow = d[6];
+                el.style.borderBottom = `2px solid var(--${d[4]})`;
+                el.innerHTML = `<div class="num">${d[0]}</div><div class="sym" style="color:var(--${d[4]})">${d[1]}</div><div class="name">${d[2]}</div>`;
+                el.onclick = () => openModal(d);
+                grid.appendChild(el);
+            });
+        }
+
+        function openModal(d) {
+            const ed = getElectronData(d[0]);
+            document.getElementById('modal').style.display = 'block';
+            document.getElementById('info-box').innerHTML = `
+            <div class="label" style="color:var(--${d[4]})">${d[4]}</div>
+            <h1>${d[2]} <span style="font-weight:100; opacity:0.3">${d[1]}</span></h1>
+            <div class="data-grid">
+                <div class="data-cell"><div class="label">Numéro Atomique</div><div class="value">${d[0]}</div></div>
+                <div class="data-cell"><div class="label">Masse Atomique</div><div class="value">${d[3]} u</div></div>
+                <div class="data-cell"><div class="label">Configuration</div><div class="value" style="font-size:1rem">${ed.config}</div></div>
+                <div class="data-cell"><div class="label">Répartition par couche</div><div class="value">${ed.shells.join(' / ')}</div></div>
+            </div>
+        `;
+            drawAtom(ed.shells, d[1]);
+            drawLewis(ed.valence, d[1]);
+        }
+
+        function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+        function drawAtom(shells, sym) {
+            let svg = `<svg class="atom-svg" viewBox="0 0 400 400">`;
+            const cx = 200, cy = 200;
+            shells.forEach((count, i) => {
+                const r = 40 + (i * 25);
+                svg += `<circle cx="${cx}" cy="${cy}" r="${r}" class="orbit" />`;
+                for (let e = 0; e < count; e++) {
+                    const angle = (e / count) * 2 * Math.PI;
+                    svg += `<circle r="3" class="electron">
+                    <animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="${15 + i * 5}s" repeatCount="indefinite" />
+                    <animate attributeName="cx" values="${cx + r}" dur="0s" repeatCount="indefinite" />
+                    <animate attributeName="cy" values="${cy}" dur="0s" repeatCount="indefinite" />
+                </circle>`;
+                }
+            });
+            svg += `<circle cx="${cx}" cy="${cy}" r="20" fill="#fff" /><text x="${cx}" y="${cy + 6}" text-anchor="middle" fill="#000" font-weight="900">${sym}</text></svg>`;
+            document.getElementById('atom-box').innerHTML = svg;
+        }
+
+        function drawLewis(v, sym) {
+            let svg = `<svg width="100" height="100" viewBox="0 0 100 100">`;
+            svg += `<text x="50" y="60" text-anchor="middle" fill="#fff" font-size="30" font-weight="bold">${sym}</text>`;
+            const points = [
+                [50, 15], [85, 50], [50, 85], [15, 50], // Simples
+                [40, 15], [85, 40], [40, 85], [15, 40]  // Doubles
+            ];
+            // Logique de placement (Nord, Est, Sud, Ouest)
+            if (v >= 1) svg += `<circle cx="50" cy="15" r="3" fill="#fff" />`;
+            if (v >= 2) svg += `<circle cx="85" cy="50" r="3" fill="#fff" />`;
+            if (v >= 3) svg += `<circle cx="50" cy="85" r="3" fill="#fff" />`;
+            if (v >= 4) svg += `<circle cx="15" cy="50" r="3" fill="#fff" />`;
+            if (v >= 5) svg += `<circle cx="60" cy="15" r="3" fill="#fff" />`;
+            if (v >= 6) svg += `<circle cx="85" cy="60" r="3" fill="#fff" />`;
+            if (v >= 7) svg += `<circle cx="40" cy="85" r="3" fill="#fff" />`;
+            if (v >= 8) svg += `<circle cx="15" cy="40" r="3" fill="#fff" />`;
+            svg += `</svg>`;
+            document.getElementById('lewis-box').innerHTML = svg;
+        }
+
+        document.getElementById('search').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            document.querySelectorAll('.element').forEach(el => {
+                const visible = el.innerText.toLowerCase().includes(val);
+                el.style.opacity = visible ? "1" : "0.05";
+            });
+        });
+
+        init();
+    </script>
+</body>
+
+</html>
